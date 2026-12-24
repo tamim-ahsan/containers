@@ -13,7 +13,6 @@ From: rocker/r-ver:4.6
     set -eu
     export DEBIAN_FRONTEND=noninteractive
 
-    # 1. R comes with the base image. Add libraries needed to compile packages.
     apt-get update
     apt-get install -y --no-install-recommends \
         build-essential gfortran cmake pkg-config \
@@ -23,7 +22,6 @@ From: rocker/r-ver:4.6
         libpng-dev libjpeg-dev libtiff5-dev libcairo2-dev libxt-dev \
         libgit2-dev libwebp-dev
 
-    # 2 and 3. Bioconductor and packages (edit this list to suit you)
     cat > /tmp/install.R << 'EOF'
 options(Ncpus = parallel::detectCores(), timeout = 3600)
 is_installed <- function(p) p %in% rownames(installed.packages())
@@ -39,12 +37,10 @@ bioc <- c("DMRcate", "minfi", "missMethyl", "sva",
           "AnnotationHub", "ExperimentHub", "GEOquery", "sesame", "EpiDISH")
 cran <- c("tidyverse", "patchwork", "remotes")
 
-# Checked one at a time, so dependencies installed along the way are skipped
 for (p in c(bioc, cran)) {
   if (!is_installed(p)) BiocManager::install(p, ask = FALSE, update = FALSE)
 }
 
-# Order matters: methylCIPHER depends on the first two
 github <- c(DunedinPoAm38 = "danbelsky/DunedinPoAm38",
             prcPhenoAge   = "MorganLevineLab/prcPhenoAge",
             methylCIPHER  = "MorganLevineLab/methylCIPHER",
@@ -54,7 +50,6 @@ for (p in names(github)) {
   if (!is_installed(p)) remotes::install_github(github[[p]], upgrade = "never")
 }
 
-# Fail the build if anything is missing or does not load
 pkgs <- c(bioc, cran, names(github))
 ok <- vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)
 if (any(!ok)) stop("Failed to install or load: ", paste(pkgs[!ok], collapse = ", "))
